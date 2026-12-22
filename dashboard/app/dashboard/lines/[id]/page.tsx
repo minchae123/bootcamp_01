@@ -2,11 +2,11 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Clock from "@/components/Clock";
 import LineDetail from "@/components/LineDetail";
-import { initialLines } from "@/lib/mock";
+import { LINE_IDS } from "@/lib/line";
 
 // 라인 1~4 페이지를 빌드할 때 미리 만들어 둔다
 export function generateStaticParams() {
-  return initialLines.map((l) => ({ id: String(l.id) }));
+  return LINE_IDS.map((id) => ({ id: String(id) }));
 }
 
 type LineProps = PageProps<"/dashboard/lines/[id]">;
@@ -23,16 +23,16 @@ export default function LinePage({ params }: LineProps) {
 // [id]: 주소의 일부를 값으로 받는 칸. Next.js 16에서 params는 Promise라 await 한다
 async function LineContent({ params }: Pick<LineProps, "params">) {
   const { id } = await params;
-  const line = initialLines.find((l) => l.id === Number(id));
-  if (!line) notFound();
+  const lineId = Number(id);
+  if (!LINE_IDS.includes(lineId)) notFound();
 
   return (
     <>
       <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">{line.name} 상세</h1>
+        <h1 className="text-2xl font-bold">라인 {lineId} 상세</h1>
         <Clock />
       </header>
-      <LineDetail lineId={line.id} />
+      <LineDetail lineId={lineId} />
     </>
   );
 }

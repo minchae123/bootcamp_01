@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { initialLines } from "@/lib/mock";
+import { LINE_IDS } from "@/lib/line";
 import { useDashboardStore } from "@/lib/store";
 
 export default function Sidebar() {
@@ -24,11 +24,11 @@ export default function Sidebar() {
 
       <nav className="flex flex-col gap-1">
         <p className="px-4 text-xs text-muted">라인</p>
-        {initialLines.map((line) => {
-          const href = `/dashboard/lines/${line.id}`;
+        {LINE_IDS.map((id) => {
+          const href = `/dashboard/lines/${id}`;
           return (
-            <Link key={line.id} href={href} className={item(href, pathname === href)} onClick={() => selectLine(line.id)}>
-              {line.name}
+            <Link key={id} href={href} className={item(href, pathname === href)} onClick={() => selectLine(id)}>
+              라인 {id}
             </Link>
           );
         })}

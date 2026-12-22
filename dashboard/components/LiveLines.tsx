@@ -1,28 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import KpiCard from "@/components/KpiCard";
-import { initialLines, nextTick, TEMP_LIMIT, type Line } from "@/lib/mock";
+import { TEMP_LIMIT, LINE_IDS } from "@/lib/line";
+import { REFRESH_SECONDS, useLines } from "@/lib/use-lines";
 import { useDashboardStore } from "@/lib/store";
 
-// 1초마다 가짜 데이터를 갱신해서 KPI 카드와 라인 표를 그린다
+// Supabase DB 데이터를 주기적으로 조회한다
 export default function LiveLines() {
-  const [lines, setLines] = useState<Line[]>(initialLines);
+  const { lines, error } = useLines();
   const selectedLineId = useDashboardStore((s) => s.selectedLineId);
 
-  useEffect(() => {
-    const timer = setInterval(() => setLines((prev) => nextTick(prev)), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  if (!lines) {
+    return <p role="status" className={error ? "text-warn" : "text-muted"}>{error ?? "Supabase DB 데이터를 불러오는 중..."}</p>;
+  }
 
-  const avgYield = lines.reduce((sum, l) => sum + l.yield, 0) / lines.length;
+  const avgYield = lines.length ? lines.reduce((sum, l) => sum + l.yield, 0) / lines.length : null;
   const alarms = lines.filter((l) => l.temp > TEMP_LIMIT).length;
 
   return (
     <>
+      {error && <p role="alert" className="text-warn">{error} 마지막 조회 결과를 표시합니다.</p>}
       <section className="grid grid-cols-3 gap-4">
-        <KpiCard title="평균 수율" value={`${avgYield.toFixed(1)}%`} />
-        <KpiCard title="가동 라인" value={`${lines.length} / 4`} />
+        <KpiCard title="평균 수율" value={avgYield === null ? "—" : `${avgYield.toFixed(1)}%`} />
+        <KpiCard title="가동 라인" value={`${lines.length} / ${LINE_IDS.length}`} />
         <KpiCard title="온도 알람" value={`${alarms}건`} warn={alarms > 0} />
       </section>
 
@@ -30,7 +30,7 @@ export default function LiveLines() {
         <h2 className="mb-4 text-lg font-bold">
           라인별 현황
           <span className="ml-2 text-sm font-normal text-muted">
-            1초마다 갱신 · 기준 온도 {TEMP_LIMIT}℃
+            Supabase DB · {REFRESH_SECONDS}초마다 조회 · 기준 온도 {TEMP_LIMIT}℃
           </span>
         </h2>
         <table className="w-full text-left tabular-nums">
@@ -43,6 +43,7 @@ export default function LiveLines() {
             </tr>
           </thead>
           <tbody>
+            {lines.length === 0 && <tr><td colSpan={4} className="py-6 text-center text-muted">등록된 라인이 없습니다.</td></tr>}
             {lines.map((l) => {
               const isAlarm = l.temp > TEMP_LIMIT;
               const isSelected = l.id === selectedLineId; // 사이드바에서 고른 라인 강조

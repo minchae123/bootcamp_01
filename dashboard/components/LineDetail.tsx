@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import KpiCard from "@/components/KpiCard";
-import { initialLines, nextTick, TEMP_LIMIT, type Line } from "@/lib/mock";
+import { TEMP_LIMIT } from "@/lib/line";
+import { useLines } from "@/lib/use-lines";
 import { useDashboardStore } from "@/lib/store";
 
-// 라인 하나의 수율과 온도를 1초마다 보여 준다
+// 선택한 라인의 실제 DB 데이터를 표시한다
 export default function LineDetail({ lineId }: { lineId: number }) {
-  const [lines, setLines] = useState<Line[]>(initialLines);
+  const { lines, error } = useLines();
   const selectLine = useDashboardStore((s) => s.selectLine);
 
   // 주소로 바로 들어와도 선택된 라인이 맞게 저장되도록
@@ -15,19 +16,22 @@ export default function LineDetail({ lineId }: { lineId: number }) {
     selectLine(lineId);
   }, [lineId, selectLine]);
 
-  useEffect(() => {
-    const timer = setInterval(() => setLines((prev) => nextTick(prev)), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  if (!lines) {
+    return <p role="status" className={error ? "text-warn" : "text-muted"}>{error ?? "DB 데이터를 불러오는 중..."}</p>;
+  }
 
-  const line = lines.find((l) => l.id === lineId)!;
+  const line = lines.find((l) => l.id === lineId);
+  if (!line) return <p className="text-muted">등록된 라인 정보가 없습니다.</p>;
   const isAlarm = line.temp > TEMP_LIMIT;
 
   return (
-    <section className="grid grid-cols-3 gap-4">
+    <>
+      {error && <p role="alert" className="text-warn">{error} 마지막 조회 결과를 표시합니다.</p>}
+      <section className="grid grid-cols-3 gap-4">
       <KpiCard title="수율" value={`${line.yield.toFixed(1)}%`} />
       <KpiCard title="온도" value={`${line.temp.toFixed(1)}℃`} warn={isAlarm} />
       <KpiCard title="상태" value={isAlarm ? "온도 초과" : "정상"} warn={isAlarm} />
-    </section>
+      </section>
+    </>
   );
 }
